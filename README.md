@@ -34,7 +34,20 @@ Si algo no quedó como querías:
 python organizador.py ~/Descargas --deshacer
 ```
 
-El script guarda un registro de los movimientos en la propia carpeta (`.organizador_log.json`) y con eso devuelve cada archivo a su lugar.
+El script guarda un registro de los movimientos en la propia carpeta (`.organizador_log.json`) y con eso devuelve cada archivo a su lugar. Al deshacer también borra las carpetas que quedaron vacías.
+
+### Ordenar también por fecha
+
+Con `--por-fecha` cada carpeta se divide en subcarpetas `AAAA-MM`, según la fecha de modificación del archivo:
+
+```
+python organizador.py ~/Descargas --por-fecha --aplicar
+```
+
+```
+Base de datos/2026-12/informe-triggers-BD.docx
+Imagenes/2026-11/foto.png
+```
 
 ## Configurar tus materias
 
@@ -49,6 +62,17 @@ Las materias y sus palabras clave están en `materias.json`:
 
 Un archivo va a la primera materia cuyas palabras aparezcan en su nombre. La búsqueda ignora mayúsculas y tildes, y trata `_` y `-` como espacios. Se puede usar otro archivo con `--materias mis_materias.json`.
 
+## Pruebas
+
+Las pruebas usan `pytest` y trabajan sobre carpetas temporales, así que no tocan tus archivos:
+
+```
+pip install pytest
+python -m pytest
+```
+
+Cubren la búsqueda de materias, el orden por tipo y por fecha, los nombres repetidos y que aplicar y luego deshacer deje la carpeta igual que al principio.
+
 ## Detalles
 
 - Solo ordena los archivos que están directamente en la carpeta, no entra a subcarpetas.
@@ -57,5 +81,5 @@ Un archivo va a la primera materia cuyas palabras aparezcan en su nombre. La bú
 
 ## Ideas pendientes
 
-- Poder leer la materia desde una etiqueta dentro del nombre, por ejemplo `[BD]`.
-- Una opción para ordenar también por semestre.
+- Leer la materia desde una etiqueta en el nombre, por ejemplo `[BD] taller 3.pdf`.
+- Avisar de archivos duplicados comparando su contenido.

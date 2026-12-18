@@ -10,6 +10,7 @@ import re
 import shutil
 import sys
 import unicodedata
+from datetime import datetime
 from pathlib import Path
 
 ARCHIVO_LOG = ".organizador_log.json"
@@ -55,8 +56,12 @@ def buscar_tipo(archivo):
     return "Otros"
 
 
-def planear(carpeta, materias):
-    """Devuelve una lista de (origen, destino) sin tocar nada."""
+def planear(carpeta, materias, por_fecha=False):
+    """Devuelve una lista de (origen, destino) sin tocar nada.
+
+    Con por_fecha=True, dentro de cada carpeta crea una subcarpeta AAAA-MM
+    segun la fecha de modificacion del archivo.
+    """
     plan = []
     reservados = set()
     for archivo in sorted(carpeta.iterdir()):
@@ -64,11 +69,18 @@ def planear(carpeta, materias):
             continue
         if archivo.name == Path(__file__).name:
             continue
-        subcarpeta = buscar_materia(archivo.name, materias) or buscar_tipo(archivo)
+        subcarpeta = Path(buscar_materia(archivo.name, materias) or buscar_tipo(archivo))
+        if por_fecha:
+            subcarpeta = subcarpeta / mes_de_modificacion(archivo)
         destino = destino_libre(carpeta / subcarpeta / archivo.name, reservados)
         reservados.add(destino)
         plan.append((archivo, destino))
     return plan
+
+
+def mes_de_modificacion(archivo):
+    """Devuelve el mes de la ultima modificacion con formato AAAA-MM."""
+    return datetime.fromtimestamp(archivo.stat().st_mtime).strftime("%Y-%m")
 
 
 def destino_libre(destino, reservados):
@@ -84,7 +96,7 @@ def destino_libre(destino, reservados):
 def aplicar(carpeta, plan):
     movimientos = []
     for origen, destino in plan:
-        destino.parent.mkdir(exist_ok=True)
+        destino.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(origen), str(destino))
         movimientos.append({"origen": str(origen), "destino": str(destino)})
     log = carpeta / ARCHIVO_LOG
@@ -103,16 +115,23 @@ def deshacer(carpeta):
         origen, destino = Path(mov["origen"]), Path(mov["destino"])
         if destino.exists():
             shutil.move(str(destino), str(origen))
-            if not any(destino.parent.iterdir()):
-                destino.parent.rmdir()
+            limpiar_vacias(destino.parent, carpeta)
     log.unlink()
     print(f"Se devolvieron {len(movimientos)} archivos a su lugar.")
+
+
+def limpiar_vacias(carpeta, raiz):
+    """Borra carpetas vacias desde carpeta hacia arriba, sin pasar de raiz."""
+    while carpeta != raiz and carpeta.is_dir() and not any(carpeta.iterdir()):
+        carpeta.rmdir()
+        carpeta = carpeta.parent
 
 
 def main():
     parser = argparse.ArgumentParser(description="Ordena una carpeta por materia o tipo de archivo.")
     parser.add_argument("carpeta", help="carpeta que quieres ordenar")
     parser.add_argument("--aplicar", action="store_true", help="mueve los archivos de verdad")
+    parser.add_argument("--por-fecha", action="store_true", help="agrega una subcarpeta AAAA-MM segun la fecha del archivo")
     parser.add_argument("--deshacer", action="store_true", help="revierte la ultima organizacion")
     parser.add_argument("--materias", default=str(ARCHIVO_MATERIAS), help="archivo JSON con las materias")
     args = parser.parse_args()
@@ -125,13 +144,13 @@ def main():
         deshacer(carpeta)
         return
 
-    plan = planear(carpeta, cargar_materias(args.materias))
+    plan = planear(carpeta, cargar_materias(args.materias), args.por_fecha)
     if not plan:
         print("No hay archivos para organizar.")
         return
 
     for origen, destino in plan:
-        print(f"{origen.name}  ->  {destino.parent.name}/")
+        print(f"{origen.name}  ->  {destino.parent.relative_to(carpeta)}/")
 
     if args.aplicar:
         aplicar(carpeta, plan)
