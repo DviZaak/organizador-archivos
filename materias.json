@@ -1,0 +1,8 @@
+{
+  "Estructura de datos": ["estructura", "estructuras", "arbol", "arboles", "lista enlazada", "pila", "cola"],
+  "Base de datos": ["bd", "base de datos", "bases de datos", "sql", "oracle", "trigger", "crud"],
+  "Programacion": ["programacion", "poo", "python", "java", "algoritmo"],
+  "Sistemas de informacion": ["fsi", "erp", "sistemas de informacion", "panapp"],
+  "Diseno de sistemas": ["diseno de sistemas", "uml", "integrador"],
+  "Ingles": ["ingles", "english", "toefl"]
+}
